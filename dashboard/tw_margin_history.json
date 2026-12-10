@@ -1818,5 +1818,19 @@
   "foreign_twse_e8": -357.3,
   "foreign_tpex_e8": -18.1,
   "foreign_total_e8": -375.4
+ },
+ "20261210": {
+  "twse_ratio": 161.28,
+  "tpex_ratio": 160.74,
+  "total_ratio": 161.15,
+  "twse_ratio_exetf": 150.02,
+  "tpex_ratio_exetf": 159.65,
+  "total_ratio_exetf": 152.3,
+  "twse_fin_e8": 4334.0,
+  "tpex_fin_e8": 1342.8,
+  "miss": 19,
+  "foreign_twse_e8": -83.0,
+  "foreign_tpex_e8": 9.9,
+  "foreign_total_e8": -73.1
  }
 }
