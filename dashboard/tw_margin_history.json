@@ -1902,5 +1902,19 @@
   "foreign_twse_e8": -96.2,
   "foreign_tpex_e8": -50.5,
   "foreign_total_e8": -146.7
+ },
+ "20261218": {
+  "twse_ratio": 158.77,
+  "tpex_ratio": 155.58,
+  "total_ratio": 158.03,
+  "twse_ratio_exetf": 147.42,
+  "tpex_ratio_exetf": 154.39,
+  "total_ratio_exetf": 149.05,
+  "twse_fin_e8": 4219.6,
+  "tpex_fin_e8": 1292.6,
+  "miss": 13,
+  "foreign_twse_e8": 207.7,
+  "foreign_tpex_e8": 60.7,
+  "foreign_total_e8": 268.4
  }
 }
