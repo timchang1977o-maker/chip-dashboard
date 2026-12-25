@@ -34,11 +34,21 @@ DATA_PATH = HERE / "chip_data.json"
 
 
 # ----------------------------- helpers -----------------------------
+TAIFEX_FAILS = []  # 期交所網頁下載失敗紀錄（空＝全部正常）
+
+
 def _post(url, form):
-    raw = urllib.request.urlopen(
-        urllib.request.Request(url, data=urllib.parse.urlencode(form).encode(), headers=UA),
-        timeout=90,
-    ).read()
+    """期交所網頁下載。連線／HTTP 錯誤回空字串，交給呼叫端的重試與「保留既有」保底；
+    不可往外拋，否則一個來源被擋（403）會讓融資、三大法人等其他面板也一起停更。"""
+    try:
+        raw = urllib.request.urlopen(
+            urllib.request.Request(url, data=urllib.parse.urlencode(form).encode(), headers=UA),
+            timeout=90,
+        ).read()
+    except OSError as ex:  # HTTPError / URLError / timeout 都是 OSError
+        TAIFEX_FAILS.append(str(ex))
+        print(f"  taifex web: {ex}", file=sys.stderr)
+        return ""
     for enc in ("utf-8-sig", "big5", "cp950", "utf-8"):
         try:
             return raw.decode(enc)
@@ -216,6 +226,58 @@ def fetch_total_oi(commodity_id, start_date, end_date, existing=None):
     return oi
 
 
+OPENAPI = "https://openapi.taifex.com.tw/v1/"
+
+
+def fill_from_openapi(fut, mtx_inst, tmf_inst, opt, price, mtx_oi, tmf_oi):
+    """期交所官方 OpenAPI 補「最近一個交易日」（只有一天，不能補歷史）；已有的日期不覆蓋。
+
+    網頁下載被擋時的備援，欄位口徑與網頁版相同（2026-12-24 逐項核對一致）。
+    回傳補到的日期；失敗就拋例外，由呼叫端處理。
+    """
+    def load(name):
+        return json.loads(_get(OPENAPI + name).decode("utf-8-sig"))
+
+    def day(r):
+        return f"{r['Date'][:4]}/{r['Date'][4:6]}/{r['Date'][6:]}"
+
+    pre = "MarketDataOfMajorInstitutionalTradersDetailsOf"
+    who = {"外資及陸資": "foreign", "投信": "trust", "自營商": "dealer"}
+    nf, nm, nt, no, np, om, ot = {}, {}, {}, {}, {}, {}, {}
+    for r in load(pre + "FuturesContractsBytheDate"):
+        key = who.get(r["Item"])
+        if not key:
+            continue
+        if r["ContractCode"] == "臺股期貨":
+            nf.setdefault(day(r), {})[key] = _I(r["OpenInterest(Net)"])
+        elif r["ContractCode"] in ("小型臺指期貨", "微型臺指期貨"):
+            b = nm if r["ContractCode"] == "小型臺指期貨" else nt
+            x = b.setdefault(day(r), {"long": 0, "short": 0})
+            x["long"] += _I(r["OpenInterest(Long)"])
+            x["short"] += _I(r["OpenInterest(Short)"])
+    for r in load(pre + "CallsAndPutsBytheDate"):
+        if r["ContractCode"] == "臺指選擇權" and "外資" in r["Item"]:
+            no.setdefault(day(r), {})[r["CallPut"].lower()] = _I(r["OpenInterest(Net)"])
+    for r in load("DailyMarketReportFut"):
+        month = r["ContractMonth(Week)"]
+        if r["TradingSession"] != "一般" or "/" in month:
+            continue
+        if r["Contract"] == "TX" and month.isdigit():
+            cl = _F(r["Last"])
+            if cl:
+                np.setdefault(day(r), cl)  # 第一筆＝近月
+        elif r["Contract"] in ("MTX", "TMF"):
+            b = om if r["Contract"] == "MTX" else ot
+            b[day(r)] = b.get(day(r), 0) + _I(r["OpenInterest"])
+    if not (nf and no and np):
+        raise ValueError("OpenAPI 回傳內容不完整")
+    for old, new in ((fut, nf), (mtx_inst, nm), (tmf_inst, nt), (opt, no),
+                     (price, np), (mtx_oi, om), (tmf_oi, ot)):
+        for d, v in new.items():
+            old.setdefault(d, v)
+    return max(nf)
+
+
 def fetch_treasury_yields(years_needed, existing=None):
     """美國公債殖利率（5/10/20/30年期，%）← 美國財政部 Daily Treasury Par Yield Curve Rates（官方免費 CSV）。
 
@@ -380,6 +442,13 @@ def fetch_all(years=2, prior=None):
     print("fetching price (incremental)...", file=sys.stderr)
     price = fetch_price(start_date, end_date, existing=prior.get("price"))
     print(f"  {len(price)} days", file=sys.stderr)
+    if TAIFEX_FAILS:
+        try:
+            d = fill_from_openapi(fut, mtx_inst, tmf_inst, opt, price, mtx_oi, tmf_oi)
+            print(f"::warning::期交所網頁下載失敗 {len(TAIFEX_FAILS)} 次，已改用官方 OpenAPI 補到 {d}")
+            TAIFEX_FAILS.clear()
+        except Exception as ex:
+            print(f"::warning::期交所網頁與 OpenAPI 都失敗，期貨／選擇權沿用舊資料：{ex}")
     print("fetching margin (incremental)...", file=sys.stderr)
     margin = fetch_margin(start_date, end_date, existing=prior.get("margin"))
     print(f"  {len(margin)} days", file=sys.stderr)
@@ -442,6 +511,8 @@ def main():
     art = OUT_DIR / "籌碼儀表板_artifact.html"
     art.write_text(build_artifact(data), encoding="utf-8")
     print("wrote", art)
+    if TAIFEX_FAILS:  # 其他面板已寫檔，最後才標紅，避免靜默停更
+        sys.exit(1)
 
 
 # ----------------------------- HTML template -----------------------------
