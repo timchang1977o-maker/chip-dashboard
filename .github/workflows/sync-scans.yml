@@ -29,13 +29,17 @@ jobs:
         run: |
           if [ -z "$KEY" ]; then echo "::error::未設定 secret SCAN_DEPLOY_KEY，無法同步（2026-10、2026-12 曾因缺金鑰卡住）"; exit 1; fi
 
-      - name: Checkout 掃描結果（私有 repo，唯讀 deploy key，只取 tw_scan）
+      - name: Checkout 掃描結果（私有 repo，唯讀 deploy key，只取 tw_scan 與 ETF 頁）
         uses: actions/checkout@v5
         with:
           repository: timchang1977o-maker/evan-portfolio-dashboard
           ssh-key: ${{ secrets.SCAN_DEPLOY_KEY }}
           path: _src
-          sparse-checkout: tw_scan
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tw_scan/
+            /etf_reports/ETF_動態追蹤.html
+            /etf_reports/ETF_動態追蹤_matrix.json
           persist-credentials: false
 
       - name: Copy scan HTML + rebuild pages
@@ -52,6 +56,21 @@ jobs:
           fetch "tw_scan/台股150掃描.html" "台股150掃描.html"
           fetch "tw_scan/us/美股50掃描.html" "美股50掃描.html"
           fetch "tw_scan/jp/日股30掃描.html" "日股30掃描.html"
+          # ETF 頁（2026-12-29 起由這裡同步；原本靠舊 Mac launchd 推送，Mac 還原後停更）
+          E="_src/etf_reports/ETF_動態追蹤.html"; M="_src/etf_reports/ETF_動態追蹤_matrix.json"
+          if [ -f "$E" ] && [ "$(wc -c < "$E")" -gt 100000 ] && grep -q '</head>' "$E"; then
+            python - "$E" <<'PY'
+          import sys
+          s = open(sys.argv[1], encoding="utf-8").read()
+          # Pages 專屬：注入樣式讓 ETF 頁融入儀表板 iframe（底色透明、隱藏浮動回主頁鈕、wrap 滿版）
+          inj = '<style id="pages-embed">html,body{background:transparent!important}.back-btn{display:none!important}.wrap{max-width:none!important}</style>'
+          open("etf.html", "w", encoding="utf-8").write(s.replace("</head>", inj + "</head>", 1))
+          PY
+            mkdir -p etf
+            if [ -s "$M" ]; then cp "$M" etf/matrix.json; else echo "::warning::ETF matrix 抓取異常，沿用舊版"; fi
+          else
+            echo "::warning::ETF 頁抓取異常，沿用舊版"
+          fi
           rm -rf _src
           python build_page.py
 
@@ -60,8 +79,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add chip_reports/台股150掃描.html chip_reports/美股50掃描.html chip_reports/日股30掃描.html \
-                  scan_tw.html scan_us.html scan_jp.html
-          if git diff --staged --quiet; then echo "No scan changes"; exit 0; fi
+                  scan_tw.html scan_us.html scan_jp.html etf.html etf/matrix.json
+          if git diff --staged --quiet; then echo "No scan/ETF changes"; exit 0; fi
           git commit -m "chore(scan): sync TW/US/JP scans $(TZ=Asia/Taipei date +%Y-%m-%d_%H%M)"
           for i in 1 2 3; do
             git pull --rebase --autostash origin main && git push && exit 0
