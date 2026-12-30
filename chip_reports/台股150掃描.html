@@ -37,9 +37,9 @@ h1{font-size:24px;font-weight:700;margin:0;letter-spacing:-.01em;text-wrap:balan
 .count{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--ink2)}
 .tbl{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow-x:auto}
 table{border-collapse:collapse;width:100%;min-width:1080px;font-variant-numeric:tabular-nums}
-th{position:sticky;top:0;background:var(--panel);z-index:1;text-align:left;font-size:11.5px;letter-spacing:.04em;color:var(--ink2);font-weight:500;padding:10px 10px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel);z-index:1;text-align:left;font-size:12px;letter-spacing:.04em;color:var(--ink2);font-weight:500;padding:10px 10px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap}
 th.num,td.num{text-align:right}
-th .arr{opacity:.35;font-size:10px;margin-left:3px} th[data-dir]{color:var(--ink)} th[data-dir] .arr{opacity:1}
+th .arr{opacity:.35;font-size:12px;margin-left:3px} th[data-dir]{color:var(--ink)} th[data-dir] .arr{opacity:1}
 td{padding:7px 10px;border-bottom:1px solid var(--line2);vertical-align:middle;white-space:nowrap}
 tr:last-child td{border-bottom:0}
 tbody tr:hover td{background:color-mix(in srgb,var(--line2) 55%,transparent)}
@@ -47,7 +47,7 @@ td.num,td.mono{font-family:var(--mono);font-size:13px}
 .rk{color:var(--ink2);font-size:12px}
 .nm{font-weight:600} .nm small{font-family:var(--mono);font-weight:400;color:var(--ink2);margin-left:6px;font-size:12px}
 .sec{font-size:12px;color:var(--ink2)}
-.st{display:inline-block;min-width:44px;text-align:center;font-size:11.5px;padding:2px 7px;border-radius:4px;font-weight:500}
+.st{display:inline-block;min-width:44px;text-align:center;font-size:12px;padding:2px 7px;border-radius:4px;font-weight:500}
 .st.y{background:var(--align-soft);color:var(--align)} .st.n{background:var(--line2);color:var(--ink2)} .st.p{background:var(--warn-soft);color:var(--warn)}
 .bar{display:inline-flex;align-items:center;gap:8px;justify-content:flex-end}
 .bar i{display:inline-block;width:90px;height:7px;background:var(--bar);border-radius:2px;position:relative;overflow:hidden}
@@ -59,12 +59,22 @@ td.num,td.mono{font-family:var(--mono);font-size:13px}
 .bias i{display:inline-block;width:56px;height:6px;background:var(--bar);border-radius:2px;position:relative;overflow:hidden}
 .bias i b{position:absolute;left:0;top:0;bottom:0;background:var(--align);border-radius:2px}
 .bias i b.neg{background:var(--up)}
-.tag{display:inline-block;font-size:11px;padding:2px 6px;border-radius:3px;margin-right:4px;font-weight:600}
+.tag{display:inline-block;font-size:12px;padding:2px 6px;border-radius:3px;margin-right:4px;font-weight:600}
 .tag.nh{background:var(--up);color:#fff} .tag.ch{background:var(--up-soft);color:var(--up)} .tag.ath{background:var(--warn-soft);color:var(--warn);font-weight:500}
 .hd{color:var(--ink2);font-size:12px}
 .foot{margin-top:14px;font-size:12px;color:var(--ink2);line-height:1.7}
 .foot b{color:var(--ink);font-weight:600}
 .empty{padding:30px;text-align:center;color:var(--ink2)}
+@media (max-width:640px){
+  .wrap{padding:16px 12px 48px} h1{font-size:21px} .asof{text-align:left}
+  .kpis{grid-template-columns:repeat(2,1fr)} .kpi[data-preset="all"]{grid-column:1/-1}
+  .chip,.tools select,.tools input{min-height:36px} .tools select,.tools input{flex:1 1 40%;width:auto;min-width:0;font-size:16px}
+  /* 手機：名稱固定在左，收盤與距高不用滑就看得到；序號收起、產業移到名稱下 */
+  table{min-width:0} .c-rank,.c-sec{display:none} .bar i,.bias i{display:none}
+  th,td{padding:9px 8px} .c-name{position:sticky;left:0;background:var(--panel);z-index:2;box-shadow:1px 0 0 var(--line)}
+  .nm small{display:block;margin-left:0} .nm small.ms{font-family:var(--sans)}
+}
+.nm small.ms{display:none} @media (max-width:640px){.nm small.ms{display:block;white-space:nowrap;max-width:104px;overflow:hidden;text-overflow:ellipsis}}
 </style>
 <div class="wrap">
 <header>
@@ -100,17 +110,17 @@ td.num,td.mono{font-family:var(--mono);font-size:13px}
 </div>
 <div class="tbl"><table id="t">
 <thead><tr>
-  <th data-k="rank" class="num">市值序<span class="arr">↕</span></th>
-  <th data-k="name">個股<span class="arr">↕</span></th>
-  <th data-k="sector">產業<span class="arr">↕</span></th>
+  <th data-k="rank" class="num c-rank">市值序<span class="arr">↕</span></th>
+  <th data-k="name" class="c-name">個股<span class="arr">↕</span></th>
   <th data-k="close" class="num">收盤<span class="arr">↕</span></th>
+  <th data-k="dist" class="num">距 52 週高<span class="arr">↕</span></th>
   <th data-k="w_st">週排列<span class="arr">↕</span></th>
   <th data-k="d_st">日排列<span class="arr">↕</span></th>
   <th data-k="w_bias30" class="num">週乖離30<span class="arr">↕</span></th>
   <th data-k="d_bias30" class="num">日乖離30<span class="arr">↕</span></th>
-  <th data-k="dist" class="num">距 52 週高<span class="arr">↕</span></th>
   <th data-k="days_since" class="num">高點日<span class="arr">↕</span></th>
   <th data-k="tags">標記<span class="arr">↕</span></th>
+  <th data-k="sector" class="c-sec">產業<span class="arr">↕</span></th>
 </tr></thead>
 <tbody id="tb"></tbody>
 </table><div class="empty" id="empty" hidden>沒有符合的個股</div></div>
@@ -170,7 +180,7 @@ function render(){
     const w=Math.max(0,Math.min(100,100+d.dist*3.3));
     const tags=(d.new_high?'<span class="tag nh">新高</span>':'')+(d.new_close_high?'<span class="tag ch">收盤新高</span>':'')+(d.ath6y?'<span class="tag ath">6年高</span>':'');
     const bias=(v)=>`<span class="bias"><i><b class="${v<0?'neg':''}" style="width:${Math.min(100,Math.abs(v)*2.5)}%"></b></i><span style="display:inline-block;width:52px">${fmt(v)}</span></span>`;
-    return `<tr><td class="num rk">${d.rank}</td><td class="nm">${d.name}<small>${d.code}</small></td><td class="sec">${d.sector}</td><td class="num">${price(d.close)}</td><td>${stCell(d.w_st,d.short)}</td><td>${stCell(d.d_st,false)}${d.d_st&&!d.d_close_gt5?' <span class="st p" title="收盤已跌破日EMA5">破5</span>':''}</td><td class="num">${bias(d.w_bias30)}</td><td class="num">${bias(d.d_bias30)}</td><td class="num"><span class="bar"><i><b class="${d.dist<-10?'far':''}" style="width:${w}%"></b></i><span class="dist ${d.dist>=-10?'hot':''}">${fmt(d.dist)}</span></span></td><td class="num hd">${d.hdate} <span style="opacity:.7">(${d.days_since===0?'今':d.days_since+'日前'})</span></td><td>${tags}</td></tr>`;}).join('');
+    return `<tr><td class="num rk c-rank">${d.rank}</td><td class="nm c-name">${d.name}<small>${d.code}</small><small class="ms">${d.sector}</small></td><td class="num">${price(d.close)}</td><td class="num"><span class="bar"><i><b class="${d.dist<-10?'far':''}" style="width:${w}%"></b></i><span class="dist ${d.dist>=-10?'hot':''}">${fmt(d.dist)}</span></span></td><td>${stCell(d.w_st,d.short)}</td><td>${stCell(d.d_st,false)}${d.d_st&&!d.d_close_gt5?' <span class="st p" title="收盤已跌破日EMA5">破5</span>':''}</td><td class="num">${bias(d.w_bias30)}</td><td class="num">${bias(d.d_bias30)}</td><td class="num hd">${d.hdate} <span style="opacity:.7">(${d.days_since===0?'今':d.days_since+'日前'})</span></td><td>${tags}</td><td class="sec c-sec">${d.sector}</td></tr>`;}).join('');
 }
 applyPreset('both');
 </script>

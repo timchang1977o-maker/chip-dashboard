@@ -472,10 +472,26 @@ def fetch_all(years=2, prior=None):
 
 
 # ----------------------------- render -----------------------------
+def data_asof(data):
+    """真正的資料日＝台股各來源裡最新的一天（不是程式執行日；排程常拖過午夜）。
+    回傳 (最新日, [落後的來源說明…])，日期一律 YYYY-MM-DD。美債是美國日期，不列入比較。"""
+    def last(x):
+        if not x:
+            return ""
+        keys = x.keys() if isinstance(x, dict) else [r[0] for r in x]
+        return max(keys).replace("/", "-")
+    src = [("期貨未平倉", last(data.get("futures"))), ("三大法人現貨", last(data.get("institutions"))),
+           ("融資餘額", last(data.get("margin")))]
+    src = [(n, d) for n, d in src if d]
+    top = max((d for _, d in src), default=data.get("generated", ""))
+    return top, [f"{n}到 {d[5:].replace('-', '/')}" for n, d in src if d < top]
+
+
 def build_html(data):
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    tpl = _TEMPLATE.replace("/*__DATA__*/", payload).replace(
-        "__GEN__", data.get("generated", ""))
+    asof, behind = data_asof(data)
+    tpl = (_TEMPLATE.replace("/*__DATA__*/", payload).replace("__GEN__", asof)
+           .replace("__LAG__", f"（{'、'.join(behind)}）" if behind else ""))
     return tpl
 
 
@@ -556,7 +572,7 @@ h1{font-size:20px;font-weight:700;letter-spacing:.3px;margin:0}
 .ranges{display:inline-flex;gap:3px;background:var(--panel);border:1px solid var(--hair);
   border-radius:10px;padding:3px;box-shadow:var(--shadow)}
 .ranges button{border:0;background:transparent;color:var(--muted);font-family:var(--font);
-  font-size:12.5px;font-weight:600;padding:5px 12px;border-radius:8px;cursor:pointer;
+  font-size:13px;font-weight:600;padding:7px 12px;min-height:34px;border-radius:8px;cursor:pointer;
   letter-spacing:.2px;transition:background .12s,color .12s}
 .ranges button:hover{color:var(--ink)}
 .ranges button.on{background:var(--fill);color:#fff}
@@ -584,19 +600,20 @@ h1{font-size:20px;font-weight:700;letter-spacing:.3px;margin:0}
 .chart{position:relative;width:100%;margin-top:4px}
 .chart svg{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
 .tt{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--hair);
-  border-radius:9px;box-shadow:var(--shadow);padding:7px 9px;font-size:11.5px;opacity:0;
+  border-radius:9px;box-shadow:var(--shadow);padding:7px 9px;font-size:12px;opacity:0;
   transition:opacity .08s;white-space:nowrap;z-index:5}
-.tt .d{color:var(--muted);margin-bottom:4px;font-size:11px}
+.tt .d{color:var(--muted);margin-bottom:4px;font-size:12px}
 .tt .ttt{border-collapse:collapse}
 .tt .ttt td{padding:1.5px 7px;text-align:right;font-variant-numeric:tabular-nums;line-height:1.3}
 .tt .ttt td.nm{text-align:left;color:var(--muted);padding-left:0;padding-right:11px}
 .tt .ttt td.nm i{width:9px;height:3px;border-radius:2px;display:inline-block;margin-right:5px;vertical-align:middle}
-.tt .ttt tr.hd td{color:var(--sub);font-size:10px;padding-bottom:3px;font-weight:600}
+.tt .ttt tr.hd td{color:var(--sub);font-size:12px;padding-bottom:3px;font-weight:600}
 .tt .ttt td.cur{color:var(--ink);font-weight:700}
 .tt .ttt td.mut{color:var(--sub)}
-.tt .ttt .ar{font-size:8.5px;margin-left:3px;vertical-align:middle}
+.tt .ttt .ar{font-size:12px;margin-left:3px;vertical-align:middle}
 .tt .ttt .ar.u{color:var(--up)} .tt .ttt .ar.d{color:var(--down)}
-footer{color:var(--muted);font-size:11.5px;text-align:center;margin-top:18px;line-height:1.6}
+@media (max-width:520px){.streaks{grid-template-columns:1fr 1fr}.tabs{display:flex}.tabs button{flex:1;white-space:nowrap;padding:9px 8px}.ptitle{font-size:15px}}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:18px;line-height:1.6}
 footer a{color:var(--foreign);text-decoration:none}
 /* 分頁列（籌碼總覽 / 主動 ETF 追蹤） */
 .tabs{display:inline-flex;gap:4px;background:var(--panel);border:1px solid var(--hair);
@@ -611,11 +628,11 @@ footer a{color:var(--foreign);text-decoration:none}
 .scard{background:var(--panel);border:1px solid var(--hair);border-radius:12px;
   padding:10px 13px 11px;box-shadow:var(--shadow);position:relative;overflow:hidden}
 .scard .bar{position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--muted)}
-.scard .lab{font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.2px}
+.scard .lab{font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.2px}
 .scard .dir{font-size:18px;font-weight:800;margin-top:2px;letter-spacing:.4px;
   display:flex;align-items:baseline;gap:7px;line-height:1.2}
 .scard .cnt{font-size:12.5px;font-weight:700;color:var(--muted)}
-.scard .sub{font-size:11px;color:var(--sub);margin-top:2px}
+.scard .sub{font-size:12px;color:var(--sub);margin-top:2px}
 .scard.up .dir{color:var(--up)} .scard.up .bar{background:var(--up)}
 .scard.down .dir{color:var(--down)} .scard.down .bar{background:var(--down)}
 .scard.flat .dir{color:var(--muted)}
@@ -629,7 +646,7 @@ footer a{color:var(--foreign);text-decoration:none}
 <div class="wrap">
   <header>
     <h1>台股籌碼儀表板</h1>
-    <div class="sub"><a href="/" id="homeLink" style="display:none;color:inherit">← 資產儀表板</a> 資料截至 <b>__GEN__</b> · <span id="rlabel">近 1 年</span> · 來源：TAIFEX 期交所／TWSE 證交所（官方免費）</div>
+    <div class="sub"><a href="/" id="homeLink" style="display:none;color:inherit">← 資產儀表板</a> 資料截至 <b>__GEN__</b>__LAG__ · <span id="rlabel">近 1 年</span> · 來源：TAIFEX 期交所／TWSE 證交所（官方免費）</div>
   </header>
   <div id="stale" data-asof="__GEN__" style="display:none"></div>
   <script>if(/onrender\.com$|^localhost$/.test(location.hostname))document.getElementById("homeLink").style.display="";(function(){var el=document.getElementById('stale');if(!el)return;var s=String(el.dataset.asof||'').replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3').slice(0,10);var d=new Date(s+'T00:00:00');if(isNaN(d))return;var t=new Date();t.setHours(0,0,0,0);var lag=0;for(var x=new Date(d);x<t;x.setDate(x.getDate()+1)){var w=x.getDay();if(w&&w<6)lag++;}if(lag>2||(lag>1&&new Date().getHours()>=19)){el.style.cssText='display:block;margin:6px 0 10px;padding:6px 10px;border-radius:6px;background:#FDECEC;color:#B0413E;font-size:13px;font-weight:600';el.textContent='⚠ 資料可能過期：資料日 '+s+'，落後 '+lag+' 個工作日（排程可能失敗）';}})();</script>
@@ -721,7 +738,7 @@ function panel(cfg){
 function drawChart(cfg){
   const box = cfg._mount, W = box.clientWidth || 520;
   const H = cfg.h || 176;
-  const padL=44, padR=10, padT=10, padB=20;
+  const padL=54, padR=10, padT=10, padB=22;
   const iw=W-padL-padR, ih=H-padT-padB;
   const labels=cfg.labels, n=labels.length;
   let lo=Infinity, hi=-Infinity;
@@ -744,7 +761,7 @@ function drawChart(cfg){
   for(let i=0;i<=ticks;i++){
     const v=lo+(hi-lo)*i/ticks, y=Y(v);
     svg.appendChild(mk("line",{x1:padL,y1:y,x2:W-padR,y2:y,stroke:cssv("--grid"),"stroke-width":1}));
-    const tx=mk("text",{x:padL-6,y:y+3.5,"text-anchor":"end",fill:cssv("--sub"),"font-size":10});
+    const tx=mk("text",{x:padL-6,y:y+3.5,"text-anchor":"end",fill:cssv("--sub"),"font-size":12});
     tx.textContent = cfg.yfmt? cfg.yfmt(v) : fmtInt(v);
     svg.appendChild(tx);
   }
@@ -752,15 +769,16 @@ function drawChart(cfg){
   if(cfg.baseline && lo<0 && hi>0){
     svg.appendChild(mk("line",{x1:padL,y1:Y(0),x2:W-padR,y2:Y(0),stroke:cssv("--axis"),"stroke-width":1.2}));
   }
-  // x labels (~6 ticks)
-  const xt=Math.min(6,n-1);
+  // x 軸日期：依圖寬決定要放幾個（手機不重疊）；區間短於約 3 個月改標月/日
+  const spanDays=n>1?(new Date(labels[n-1].replaceAll("-","/"))-new Date(labels[0].replaceAll("-","/")))/864e5:0;
+  const xt=Math.max(1,Math.min(6,n-1,Math.floor(iw/74)));
   for(let i=0;i<=xt;i++){
     const idx=Math.round((n-1)*i/xt), x=X(idx);
     const d=labels[idx].replaceAll("-","/");
     const parts=d.split("/");
     const tx=mk("text",{x:x,y:H-6,"text-anchor":i===0?"start":i===xt?"end":"middle",
-      fill:cssv("--sub"),"font-size":10});
-    tx.textContent=parts[0]+"/"+parts[1];
+      fill:cssv("--sub"),"font-size":12});
+    tx.textContent=spanDays<=95?parts[1]+"/"+parts[2]:parts[0]+"/"+parts[1];
     svg.appendChild(tx);
   }
   // area fill：單序列較濃、多序列各自淡填（與融資圖一致的漸層填色風格）

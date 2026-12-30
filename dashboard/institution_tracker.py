@@ -225,7 +225,7 @@ h1{font-size:20px;font-weight:700;letter-spacing:.3px;margin:0}
 .seg{display:inline-flex;gap:3px;background:var(--panel);border:1px solid var(--hair);
   border-radius:10px;padding:3px;box-shadow:var(--shadow)}
 .seg button{border:0;background:transparent;color:var(--muted);font-family:var(--font);
-  font-size:12.5px;font-weight:600;padding:5px 14px;border-radius:8px;cursor:pointer;
+  font-size:13px;font-weight:600;padding:7px 16px;min-height:34px;border-radius:8px;cursor:pointer;
   letter-spacing:.2px;transition:background .12s,color .12s}
 .seg button:hover{color:var(--ink)}
 .seg button.on{background:var(--fill);color:#fff}
@@ -241,30 +241,30 @@ h1{font-size:20px;font-weight:700;letter-spacing:.3px;margin:0}
   align-items:center;gap:8px}
 .ptitle .dot{width:10px;height:10px;border-radius:3px;display:inline-block}
 .ptitle.foreign .dot{background:var(--foreign)} .ptitle.trust .dot{background:var(--trust)}
-.ptitle .pnote{color:var(--sub);font-size:11.5px;font-weight:500;margin-left:auto}
+.ptitle .pnote{color:var(--sub);font-size:12px;font-weight:500;margin-left:auto}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
 @media (max-width:520px){.cols{grid-template-columns:1fr}}
 .side-h{font-size:12px;font-weight:700;letter-spacing:.3px;margin:2px 2px 6px;
   display:flex;align-items:center;justify-content:space-between}
 .side-h.buy{color:var(--up)} .side-h.sell{color:var(--down)}
-.side-h span{color:var(--sub);font-weight:500;font-size:10.5px}
+.side-h span{color:var(--sub);font-weight:500;font-size:12px}
 table{width:100%;border-collapse:collapse}
 td{padding:5px 4px;border-bottom:1px solid var(--hair);vertical-align:middle}
 tr:last-child td{border-bottom:0}
-.rk{color:var(--sub);font-size:11px;width:16px;text-align:center}
+.rk{color:var(--sub);font-size:12px;width:16px;text-align:center}
 .nm{line-height:1.2}
-.nm b{font-size:13px;font-weight:600}
-.nm .cd{color:var(--sub);font-size:10.5px;margin-left:1px}
-.net{text-align:right;font-weight:700;font-size:13px;white-space:nowrap}
+.nm b{font-size:14.5px;font-weight:600}
+.nm .cd{color:var(--sub);font-size:12px;margin-left:5px}
+.net{text-align:right;font-weight:700;font-size:14.5px;white-space:nowrap}
 .net.buy{color:var(--up)} .net.sell{color:var(--down)}
-.net .u{color:var(--sub);font-weight:500;font-size:10px;margin-left:1px}
+.net .u{color:var(--sub);font-weight:500;font-size:12px;margin-left:1px}
 .stk{text-align:right;white-space:nowrap;width:64px}
-.badge{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:6px;letter-spacing:.2px}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 6px;border-radius:6px;letter-spacing:.2px}
 .badge.b{color:var(--up);background:var(--buybg)}
 .badge.s{color:var(--down);background:var(--sellbg)}
 .badge.none{color:var(--sub);background:transparent;font-weight:500}
 .empty{color:var(--sub);font-size:12px;padding:10px 2px}
-footer{color:var(--muted);font-size:11.5px;text-align:center;margin-top:18px;line-height:1.6}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:18px;line-height:1.6}
 </style>
 </head>
 <body>

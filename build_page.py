@@ -9,6 +9,7 @@
 tracker 本身（chip_tracker.py / institution_tracker.py）維持與私有 repo 同步、不改，
 所有 Pages 專屬（PWA、跨頁導覽）都集中在這裡加。
 """
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -34,8 +35,22 @@ NAV_STYLE = """
   border:1px solid var(--hair,#e4e8ee);background:var(--panel,#fff);letter-spacing:.2px;
   box-shadow:var(--shadow,0 1px 2px rgba(20,30,50,.05));transition:color .12s,background .12s}
 .topnav a:hover{color:var(--ink,#1a2230)}
+@media (max-width:520px){.topnav{display:grid;grid-template-columns:repeat(3,1fr)}
+  .topnav a{padding:9px 4px;text-align:center;white-space:nowrap;letter-spacing:0}}
 .topnav a.on{background:var(--fill,#3d7bf0);color:#fff;border-color:var(--fill,#3d7bf0)}
 </style>
+"""
+
+# 負訊號看板的來源要靠本機排程更新；來源停更時在頁首標紅，恢復更新後自動消失（日期從頁面上的「產出 YYYY-MM-DD」讀）
+NEG_STALE = """
+<style>.neg-stale{margin:0 0 18px;padding:12px 16px;border-radius:8px;background:#FDECEC;color:#8E2A20;font-size:15px;line-height:1.6}
+.kpi .l,th,.chip,.mk{font-size:12px!important}</style>
+<div class="neg-stale" id="negStale" hidden></div>
+<script>(function(){var m=document.body.textContent.match(/產出\\s*(\\d{4}-\\d{2}-\\d{2})/)||__ASOF__;if(!m)return;
+var d=new Date(m[1]+'T00:00:00'),t=new Date(),lag=0;t.setHours(0,0,0,0);
+for(var x=new Date(d);x<t;x.setDate(x.getDate()+1)){var w=x.getDay();if(w&&w<6)lag++;}
+if(lag>2){var e=document.getElementById('negStale');e.hidden=false;
+e.innerHTML='<b>⚠ 這頁已停更</b>：內容停在 '+m[1]+'，落後 '+lag+' 個工作日。「近 45 日」「剛觸發」等說法都是以那天為準，請不要當成最新訊號。';}})();</script>
 """
 
 # (來源 bare html, 輸出檔, 此頁 key)
@@ -98,6 +113,9 @@ def build_one(src_name, out_name, current):
     if 'class="topnav"' not in html and '<div class="wrap">' in html:
         html = html.replace('<div class="wrap">',
                              '<div class="wrap">\n' + NAV_STYLE + nav_html(current), 1)
+    if current == "neg":
+        m = re.search(r"產出\s*(\d{4}-\d{2}-\d{2})", html)
+        html = html.replace("<header>", NEG_STALE.replace("__ASOF__", f'[0,"{m.group(1)}"]' if m else "null") + "<header>", 1)
     (ROOT / out_name).write_text(html, encoding="utf-8")
     print("wrote", ROOT / out_name)
 
